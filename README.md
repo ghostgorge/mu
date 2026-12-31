@@ -28,6 +28,15 @@
 
 客户端和数据包必须配套。换新版客户端时，要用它发布页上 **Compatible game data** 指向的数据包，否则会报 `LoadBitmap Failed`。
 
+### 没有声音？
+
+MuMain 的数据包不含任何音效和音乐，需要自己从奇迹 MU 的原版客户端里拷：
+
+1. 在原版客户端的 `Data` 文件夹里找到 `Sound` 和 `Music` 两个文件夹
+2. 复制到 `Main.exe` 旁边的 `Data` 文件夹里，得到 `Data\Sound` 和 `Data\Music`
+3. 只拷这两个，不要覆盖其他文件，否则会和客户端版本冲突
+4. 重启客户端
+
 ## 3. 调数值
 
 **常用项**：改 `.env`，再运行 `apply-settings.bat`（或 `./apply-settings.sh`）。可以改经验倍率、宝石和卓越掉率、转生、机器人数量。
