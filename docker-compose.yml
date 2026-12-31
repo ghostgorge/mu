@@ -1,0 +1,68 @@
+name: mu
+
+services:
+  openmu:
+    image: munique/openmu:0.10.1
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      # 网页后台只对本机开放；云服务器上请用 SSH 隧道访问，见 README
+      - "127.0.0.1:8088:8080"
+      # 44405 原版客户端，44406 开源客户端 MuMain
+      - "44405:44405"
+      - "44406:44406"
+      - "45901-45906:45901-45906"
+      - "45980:45980"
+    environment:
+      DB_HOST: database
+      DB_ADMIN_USER: postgres
+      DB_ADMIN_PW: ${DB_PASSWORD:-mu-internal}
+      ASPNETCORE_URLS: http://+:8080
+      RESOLVE_IP: ${SERVER_IP:-127.127.127.127}
+      OPENMU_ADMIN_USER: ${ADMIN_USER:-admin}
+      OPENMU_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?请先在 .env 里填写 ADMIN_PASSWORD}
+    volumes:
+      - adminpanel-keys:/app/data-protection-keys
+    working_dir: /app/
+
+  # 数据库不对外开放端口，只有游戏服务端能连
+  database:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-mu-internal}
+      POSTGRES_DB: openmu
+    volumes:
+      - dbdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d openmu"]
+      interval: 3s
+      retries: 20
+
+  # 把 .env 里的数值写进数据库，由 start / apply-settings 调用
+  tune:
+    image: postgres:18
+    profiles: ["tools"]
+    entrypoint: ["bash", "/scripts/tune.sh"]
+    environment:
+      PGHOST: database
+      PGUSER: postgres
+      PGPASSWORD: ${DB_PASSWORD:-mu-internal}
+      PGDATABASE: openmu
+      GM_ACCOUNT: ${GM_ACCOUNT:-gmadmin}
+      GM_PASSWORD: ${GM_PASSWORD:?请先在 .env 里填写 GM_PASSWORD}
+      EXP_RATE: ${EXP_RATE:-100}
+      MASTER_EXP_RATE: ${MASTER_EXP_RATE:-100}
+      JEWEL_DROP_CHANCE: ${JEWEL_DROP_CHANCE:-0.05}
+      EXCELLENT_DROP_CHANCE: ${EXCELLENT_DROP_CHANCE:-0.02}
+      RESET_SYSTEM: ${RESET_SYSTEM:-on}
+      BOT_ACCOUNTS: ${BOT_ACCOUNTS:-0}
+    volumes:
+      - ./scripts:/scripts:ro
+
+volumes:
+  dbdata:
+  adminpanel-keys:
